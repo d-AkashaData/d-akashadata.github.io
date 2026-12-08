@@ -12,7 +12,7 @@ const { nodes } = Astro.props;
     <li>
       <div class="tree-row">
         <a href={categoryUrl(path)} data-category={JSON.stringify(path)}>{label}<span>{count}</span></a>
-        {children.size > 0 && <button type="button" aria-label={`展开或折叠 ${label}`} aria-expanded={path.length === 1 && index === 0 ? 'true' : 'false'} data-toggle>⌄</button>}
+        {children.size > 0 && <button type="button" aria-label={`展开或折叠 ${label}`} aria-expanded={path.length === 1 && index === 0 ? 'true' : 'false'} data-toggle><span class="tree-chevron" aria-hidden="true"></span></button>}
       </div>
       {children.size > 0 && <div hidden={path.length !== 1 || index !== 0}><Astro.self nodes={children} /></div>}
     </li>
