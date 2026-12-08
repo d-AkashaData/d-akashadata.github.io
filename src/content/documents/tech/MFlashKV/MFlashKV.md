@@ -1,4 +1,11 @@
-# MFlashKV
+---
+title: MFlashKV
+description: 介绍 MiniMax V4 如何从 SSD 预取 KV Cache，以及双流解码如何让读取和计算并行。
+date: 2026-12-08
+categories:
+  - 技术分享
+  - 模型架构
+---
 
 MiniMax V4发布了自己的MFlashKV，在论文里这套缓存能够在降低对HRM依赖的同时，实现更高的缓存效率。本质上就是将HRM里存储的内容给到SSD，从SSD中提前做Cache，提高效率
 
