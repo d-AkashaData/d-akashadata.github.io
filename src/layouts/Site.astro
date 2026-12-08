@@ -1,0 +1,36 @@
+---
+import { blogName, homeUrl, noteSections, sectionUrl, type NoteSection } from '../lib/documents';
+import '../styles/site.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  section?: 'home' | NoteSection['id'];
+}
+
+const { title, description = '个人主页、论文分享与技术笔记。', section } = Astro.props;
+const note = noteSections.find(({ id }) => id === section);
+const brand = note?.title ?? '个人主页';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title ? `${title} · ${blogName}` : blogName}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="wordmark" href={note ? sectionUrl(note) : homeUrl}><img src={`${homeUrl}images/book.png`} alt="" width="34" height="34" />{brand}</a>
+        <nav class="site-nav" aria-label="站点导航">
+          <a class="header-link" href={homeUrl} aria-current={section === 'home' ? 'page' : undefined}>首页</a>
+          {noteSections.map(note => <a class="header-link" href={sectionUrl(note)} aria-current={section === note.id ? 'page' : undefined}>{note.title}</a>)}
+        </nav>
+      </div>
+    </header>
+    <slot />
+    <footer class="shell site-footer">{blogName}</footer>
+  </body>
+</html>

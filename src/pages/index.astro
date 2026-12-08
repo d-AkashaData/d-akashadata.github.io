@@ -1,0 +1,71 @@
+---
+import Site from '../layouts/Site.astro';
+import { archiveUrl, homeUrl, noteSections, sectionUrl } from '../lib/documents';
+import { profile } from '../profile';
+
+const { name, affiliation, bio, interests, education, links } = profile;
+---
+<Site title="首页" section="home" description={bio || '个人主页、论文分享与技术笔记。'}>
+  <main class="profile-main">
+    <section class="profile-hero">
+      <div class="shell profile-intro">
+        <img class="profile-image" src={`${homeUrl}images/book.png`} alt="" width="112" height="112" />
+        <div>
+          <h1>{name || '个人主页'}</h1>
+          {affiliation && <p class="profile-affiliation">{affiliation}</p>}
+          {links.length > 0 && <ul class="profile-links" role="list">
+            {links.map(({ label, href }) => <li><a href={href}>{label} <span aria-hidden="true">↗</span></a></li>)}
+          </ul>}
+        </div>
+      </div>
+    </section>
+    <div class="shell profile-sections">
+      {bio && <section aria-labelledby="bio-heading" class="profile-biography">
+        <h2 id="bio-heading">自我介绍</h2>
+        <p class="profile-bio">{bio}</p>
+      </section>}
+      {interests.length > 0 && <section aria-labelledby="interests-heading">
+        <h2 id="interests-heading">研究兴趣</h2>
+        <ul class="profile-interests" role="list">
+          {interests.map(({ title, description }) => <li><h3>{title}</h3><p>{description}</p></li>)}
+        </ul>
+      </section>}
+      {education.length > 0 && <section aria-labelledby="education-heading">
+        <h2 id="education-heading">教育背景</h2>
+        <ul class="profile-education" role="list">
+          {education.map(({ school, college, program, period }) => (
+            <li><div><h3>{school}</h3><p>{college} · {program}</p></div>{period && <span>{period}</span>}</li>
+          ))}
+        </ul>
+      </section>}
+      <div class="profile-note-sections" id="note-sections" data-archive={archiveUrl}>
+        {noteSections.map(note => (
+          <a class="profile-reading" href={sectionUrl(note)} data-category-root={note.root}>
+            <div>
+              <h2>{note.title}</h2>
+              <p>{note.description}</p>
+            </div>
+            <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </main>
+</Site>
+
+<script>
+  const query = new URLSearchParams(location.search);
+  const sections = document.querySelector<HTMLElement>('#note-sections')!;
+  const [root, ...children] = query.getAll('category');
+  if (root) {
+    const section = [...sections.querySelectorAll<HTMLAnchorElement>('[data-category-root]')]
+      .find(link => link.dataset.categoryRoot === root);
+    const destination = new URL(section?.href ?? sections.dataset.archive!, location.origin);
+    if (section) {
+      query.delete('category');
+      for (const child of children) query.append('category', child);
+    }
+    destination.search = query.toString();
+    location.replace(destination);
+  }
+</script>

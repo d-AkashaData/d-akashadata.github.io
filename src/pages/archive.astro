@@ -1,0 +1,18 @@
+---
+import DocumentArchive from '../components/DocumentArchive.astro';
+---
+<DocumentArchive />
+
+<script>
+  const query = new URLSearchParams(location.search);
+  const [root, ...children] = query.getAll('category');
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-category]');
+  const rootLink = [...links].find(link => link.dataset.category === JSON.stringify([root]));
+  if (rootLink && new URL(rootLink.href).pathname !== location.pathname) {
+    const destination = new URL(rootLink.href);
+    query.delete('category');
+    for (const child of children) query.append('category', child);
+    destination.search = query.toString();
+    location.replace(destination);
+  }
+</script>

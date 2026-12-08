@@ -1,0 +1,11 @@
+---
+import DocumentArchive from '../components/DocumentArchive.astro';
+import { noteSections } from '../lib/documents';
+
+export function getStaticPaths() {
+  return noteSections.map(section => ({ params: { section: section.id }, props: { section } }));
+}
+
+const { section } = Astro.props;
+---
+<DocumentArchive section={section} />

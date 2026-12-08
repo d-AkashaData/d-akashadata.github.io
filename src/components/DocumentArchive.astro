@@ -1,0 +1,122 @@
+---
+import Site from '../layouts/Site.astro';
+import CategoryTree from './CategoryTree.astro';
+import { categoryUrl, documentUrl, formatDate, getCategories, getDocuments, type NoteSection } from '../lib/documents';
+
+interface Props {
+  section?: NoteSection;
+}
+
+const { section } = Astro.props;
+const parent = section ? [section.root] : [];
+const documents = (await getDocuments()).filter(({ data }) => !section || data.categories[0] === section.root);
+const categories = getCategories(documents, parent);
+const title = section?.title ?? '文档索引';
+const description = section?.description ?? '按分类查阅论文分享与技术笔记。';
+---
+<Site title={title} section={section?.id} description={description}>
+  <main id="document-archive" data-parent={JSON.stringify(parent)}>
+    <section class="hero">
+      <div class="shell hero-inner">
+        <div>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </div>
+        <div class="hero-count"><strong>{documents.length}</strong> 篇已发布文档</div>
+      </div>
+    </section>
+    <div class="shell archive">
+      <aside aria-label="文档分类">
+        <h2>分类目录</h2>
+        <nav aria-label="分类目录">
+          <div class="tree-row"><a href={categoryUrl(parent)} data-category={JSON.stringify(parent)}>全部文档<span>{documents.length}</span></a></div>
+          <CategoryTree nodes={categories} />
+        </nav>
+      </aside>
+      <section aria-labelledby="archive-heading" class="results">
+        <div class="results-top">
+          <h2 id="archive-heading">全部文档</h2>
+          <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索文档" aria-label="按标题、摘要或分类搜索文档" /></label>
+        </div>
+        <nav id="category-trail" class="trail" aria-label="当前分类" hidden></nav>
+        <p class="results-count" id="results-count" role="status">共 {documents.length} 篇</p>
+        <ul class="documents" role="list">
+          {documents.map(({ id, data }) => (
+            <li data-document data-path={JSON.stringify(data.categories)} data-search={`${data.title} ${data.description} ${data.categories.join(' ')} ${formatDate(data.date)}`}>
+              <div class="document-meta">
+                <a class="category-pill" href={categoryUrl(data.categories)}>{(data.categories.length > parent.length ? data.categories.slice(parent.length) : [title]).join(' / ')}</a>
+                <time datetime={formatDate(data.date)}>{formatDate(data.date)}</time>
+              </div>
+              <h3><a href={documentUrl(id)}>{data.title}<span aria-hidden="true">↗</span></a></h3>
+              <p>{data.description}</p>
+            </li>
+          ))}
+        </ul>
+        <p id="empty" class="empty" hidden={documents.length > 0}>没有符合条件的文档。</p>
+      </section>
+    </div>
+  </main>
+</Site>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#search')!;
+  const heading = document.querySelector('#archive-heading')!;
+  const count = document.querySelector('#results-count')!;
+  const empty = document.querySelector<HTMLElement>('#empty')!;
+  const trail = document.querySelector<HTMLElement>('#category-trail')!;
+  const categories = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-category]')]
+    .map(link => [link.dataset.category, link]));
+  const entries = [...document.querySelectorAll<HTMLElement>('[data-document]')].map(element => ({
+    element,
+    path: JSON.parse(element.dataset.path!) as string[],
+    searchText: element.dataset.search!.toLocaleLowerCase(),
+  }));
+  const parent = JSON.parse(document.querySelector<HTMLElement>('#document-archive')!.dataset.parent!) as string[];
+  const current = [...parent, ...new URLSearchParams(location.search).getAll('category')];
+  const activeLink = categories.get(JSON.stringify(current));
+  activeLink?.setAttribute('aria-current', 'page');
+
+  if (current.length > parent.length) {
+    heading.textContent = current.at(-1)!;
+    trail.hidden = false;
+    for (let depth = parent.length; depth <= current.length; depth++) {
+      const link = categories.get(JSON.stringify(current.slice(0, depth)));
+      if (!link) break;
+      const crumb = document.createElement('a');
+      crumb.href = link.href;
+      crumb.textContent = depth === parent.length ? '全部文档' : current[depth - 1];
+      trail.append(crumb);
+      const button = link.nextElementSibling;
+      const branch = link.parentElement?.nextElementSibling;
+      if (button instanceof HTMLButtonElement && branch instanceof HTMLElement) {
+        button.setAttribute('aria-expanded', 'true');
+        branch.hidden = false;
+      }
+    }
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-toggle]')) {
+    const branch = button.parentElement?.nextElementSibling;
+    if (!(branch instanceof HTMLElement)) continue;
+    button.addEventListener('click', () => {
+      branch.hidden = !branch.hidden;
+      button.setAttribute('aria-expanded', String(!branch.hidden));
+    });
+  }
+
+  function filter() {
+    const terms = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const { element, path, searchText } of entries) {
+      const matches = current.every((label, index) => path[index] === label) && terms.every(term => searchText.includes(term));
+      element.hidden = !matches;
+      if (matches) visible++;
+    }
+    count.textContent = `共 ${visible} 篇`;
+    empty.hidden = visible > 0;
+  }
+
+  search.addEventListener('input', filter);
+  window.addEventListener('pageshow', filter);
+  filter();
+</script>

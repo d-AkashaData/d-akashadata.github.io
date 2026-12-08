@@ -1,0 +1,31 @@
+---
+import { render } from 'astro:content';
+import Site from '../../layouts/Site.astro';
+import { categoryUrl, formatDate, getDocuments, noteSections } from '../../lib/documents';
+
+export async function getStaticPaths() {
+  return (await getDocuments()).map(entry => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { title, description, date, categories } = entry.data;
+const section = noteSections.find(({ root }) => root === categories[0]);
+const parentDepth = section ? 1 : 0;
+const { Content } = await render(entry);
+---
+<Site title={title} description={description} section={section?.id}>
+  <main class="shell article-shell">
+    <nav class="trail" aria-label="文章分类">
+      <a href={categoryUrl(categories.slice(0, parentDepth))}>{section?.title ?? '全部文档'}</a>
+      {categories.slice(parentDepth).map((label, index) => <a href={categoryUrl(categories.slice(0, parentDepth + index + 1))}>{label}</a>)}
+    </nav>
+    <article>
+      <header class="article-header">
+        <time datetime={formatDate(date)}>{formatDate(date)}</time>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </header>
+      <div class="article-content"><Content /></div>
+    </article>
+  </main>
+</Site>
