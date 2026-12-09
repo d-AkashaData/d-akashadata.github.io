@@ -1,13 +1,11 @@
-# 解除Harness的限制【Claude blog】
-
-```Plain Text
+---
 title: "解除Harness的限制"
 description: "Claude发布的文章，随着模型增强，Harness反而会限制使用效果，所以我们要避免哪些设计影响效果"
 date: 2026-12-09
 categories:
     - 技术分享
     - Agent Harness
-```
+---
 
 ## 参考
 
